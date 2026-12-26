@@ -4,7 +4,7 @@ export type CoordinateOrder = 'latlon' | 'lonlat';
 export const GEOCODER_URL = import.meta.env.VITE_GEOCODER_URL || 'https://photon.komoot.io/api/';
 
 export function parseCoordinates(input: string, order: CoordinateOrder = 'latlon'): LocationResult | null {
-	const text = input.normalize('NFKC').trim().replace(/[、，]/g, ',');
+	const text = input.normalize('NFKC').trim().replace(/[、，]/g, ',').replace(/−/g, '-');
 	const number = '([+-]?\\d+(?:\\.\\d+)?)';
 	const labelled = new RegExp(`^(lat(?:itude)?|lon(?:gitude)?|lng|緯度|経度)\\s*[:=]?\\s*${number}\\s*[,; ]+\\s*(lat(?:itude)?|lon(?:gitude)?|lng|緯度|経度)\\s*[:=]?\\s*${number}$`, 'i');
 	const match = text.match(labelled);
@@ -17,7 +17,10 @@ export function parseCoordinates(input: string, order: CoordinateOrder = 'latlon
 	} else {
 		const pair = text.match(new RegExp(`^${number}\\s*[,;\\s]\\s*${number}$`));
 		if (!pair) {
-			if (/^(lat(?:itude)?|lon(?:gitude)?|lng|緯度|経度)\s*[:=]/i.test(text) || /^[+\-\d.,;\s]+$/.test(text) && /[,;]/.test(text)) throw new Error('coordinates');
+			const label = /^(?:lat(?:itude)?|lon(?:gitude)?|lng|緯度|経度)(?:\s*[:=]|\s+(?=[+-]?[\d.]))/i;
+			const numericList = /^[+\-\d.,;\s]+$/.test(text) &&
+				(/[,;]/.test(text) || (text.split(/\s+/).length >= 3 && /[.+-]/.test(text)));
+			if (label.test(text) || numericList) throw new Error('coordinates');
 			return null;
 		}
 		lat = Number(pair[order === 'latlon' ? 1 : 2]); lon = Number(pair[order === 'latlon' ? 2 : 1]);
