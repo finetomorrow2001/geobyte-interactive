@@ -30,6 +30,15 @@
 	let busy = $state(false), error = $state(''), searched = $state(false);
 	let controller: AbortController | undefined;
 	onDestroy(() => controller?.abort());
+	function invalidateSearch() {
+		const previous = controller;
+		controller = undefined;
+		previous?.abort();
+		results = [];
+		busy = false;
+		error = '';
+		searched = false;
+	}
 	function choose(place: LocationResult) { selected = place; results = []; onselect(place); }
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -55,7 +64,7 @@
 	<form onsubmit={submit}>
 		<label for="location-query"><strong>{t('label')}</strong></label>
 		<div class="row">
-			<input id="location-query" type="search" bind:value={query} placeholder={t('placeholder')} maxlength="250" required autocomplete="off" />
+			<input id="location-query" type="search" bind:value={query} oninput={invalidateSearch} placeholder={t('placeholder')} maxlength="250" required autocomplete="off" />
 			<button disabled={busy || !ready || !query.trim()}>{busy ? t('busy') : t('submit')}</button>
 		</div>
 		<div class="coordinate-order"><label for="coordinate-order">{t('order')}</label> <select id="coordinate-order" bind:value={order}><option value="latlon">{t('latlon')}</option><option value="lonlat">{t('lonlat')}</option></select></div>
